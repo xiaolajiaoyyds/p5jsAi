@@ -1,0 +1,56 @@
+services:
+  p5js2api:
+    build: .
+    image: p5js2api:latest
+    container_name: p5js2api
+    restart: unless-stopped
+    ports:
+      - "${P5JS2API_PORT:-18185}:18185"
+    environment:
+      RESPONSE_CACHE_ENABLED: ${RESPONSE_CACHE_ENABLED:-true}
+      RESPONSE_CACHE_TTL_SECS: ${RESPONSE_CACHE_TTL_SECS:-300}
+      RESPONSE_CACHE_TOOL_TTL_SECS: ${RESPONSE_CACHE_TOOL_TTL_SECS:-120}
+      RESPONSE_CACHE_MAX_ENTRY_BYTES: ${RESPONSE_CACHE_MAX_ENTRY_BYTES:-33554432}
+      RESPONSE_CACHE_MEMORY_MAX_ITEMS: ${RESPONSE_CACHE_MEMORY_MAX_ITEMS:-256}
+      RESPONSE_CACHE_STREAM_CHUNK_SIZE: ${RESPONSE_CACHE_STREAM_CHUNK_SIZE:-512}
+      RESPONSE_CACHE_REDIS_URL: ${RESPONSE_CACHE_REDIS_URL:-redis://redis:6379/0}
+      UPSTREAM_PROXY_URL: ${UPSTREAM_PROXY_URL:-}
+      HTTP_PROXY: ${HTTP_PROXY:-}
+      HTTPS_PROXY: ${HTTPS_PROXY:-}
+      NO_PROXY: ${NO_PROXY:-}
+      UPSTREAM_TIMEOUT_SECS: ${UPSTREAM_TIMEOUT_SECS:-300}
+      UPSTREAM_CONNECT_TIMEOUT_SECS: ${UPSTREAM_CONNECT_TIMEOUT_SECS:-30}
+      UPSTREAM_MAX_CONNECTIONS: ${UPSTREAM_MAX_CONNECTIONS:-200}
+      UPSTREAM_MAX_KEEPALIVE_CONNECTIONS: ${UPSTREAM_MAX_KEEPALIVE_CONNECTIONS:-50}
+      UPSTREAM_KEEPALIVE_EXPIRY_SECS: ${UPSTREAM_KEEPALIVE_EXPIRY_SECS:-30}
+    depends_on:
+      redis:
+        condition: service_started
+    # Uncomment to join an external Docker network:
+    # networks:
+    #   cpa_network:
+    #     aliases:
+    #       - p5js2api
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:18185/health', timeout=5).read()"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+
+  redis:
+    image: redis:7-alpine
+    container_name: p5js2api-redis
+    restart: unless-stopped
+    command: redis-server --appendonly yes --appendfsync everysec
+    volumes:
+      - redis_data:/data
+
+# Uncomment if using an external network:
+# networks:
+#   cpa_network:
+#     external: true
+#     name: your_network_name
+
+volumes:
+  redis_data:
